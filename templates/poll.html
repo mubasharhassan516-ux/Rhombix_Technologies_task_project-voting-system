@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+{% block title %}{{ poll.title }} — VoteSecure{% endblock %}
+
+{% block extra_css %}
+<style>
+  .poll-hero {
+    padding: 56px 0 0;
+  }
+  .back-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: .72rem;
+    color: var(--muted); text-decoration: none;
+    margin-bottom: 28px;
+    transition: color .2s;
+  }
+  .back-link:hover { color: var(--gold); }
+
+  .poll-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 8px;
+  }
+  .poll-title-h {
+    font-family: var(--display);
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+    flex: 1;
+  }
+  .poll-desc-full {
+    font-size: .95rem;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 32px;
+  }
+  .poll-timing {
+    display: flex; gap: 20px;
+    font-family: var(--mono); font-size: .72rem;
+    color: var(--muted); margin-bottom: 32px;
+  }
+  .poll-timing span::before { margin-right: 4px; }
+  .timing-open::before  { content: '🟢'; }
+  .timing-close::before { content: '🔴'; }
+  .timing-votes::before { content: '🗳'; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    padding: 40px 0 80px;
+  }
+  @media(max-width:720px){ .two-col{ grid-template-columns:1fr; } }
+
+  /* ── Vote card ── */
+  .vote-section h2, .results-section h2 {
+    font-family: var(--display);
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .option-list { display: flex; flex-direction: column; gap: 10px; }
+  .option-label {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .option-label:hover { border-color: var(--gold); background: rgba(200,150,62,.04); }
+  .option-label input[type="radio"] { display: none; }
+  .option-label input[type="radio"]:checked + .option-dot { background: var(--gold); border-color: var(--gold); }
+  .option-label:has(input:checked) {
+    border-color: var(--gold);
+    background: rgba(200,150,62,.08);
+  }
+  .option-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    flex-shrink: 0;
+    transition: all .2s;
+  }
+  .option-text { font-size: .92rem; flex: 1; }
+
+  .already-voted-banner {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 20px;
+    background: rgba(46,204,138,.07);
+    border: 1px solid rgba(46,204,138,.25);
+    border-radius: 7px;
+    font-size: .9rem;
+    color: var(--green);
+    margin-bottom: 20px;
+  }
+  .your-vote {
+    font-family: var(--mono); font-size: .72rem;
+    background: rgba(200,150,62,.15); color: var(--gold);
+    padding: 2px 9px; border-radius: 3px;
+  }
+
+  .poll-closed-banner {
+    padding: 16px 20px;
+    background: rgba(232,76,76,.07);
+    border: 1px solid rgba(232,76,76,.2);
+    border-radius: 7px;
+    font-size: .9rem; color: var(--red);
+    margin-bottom: 20px;
+  }
+
+  /* ── Results bars ── */
+  .result-bar-item { margin-bottom: 16px; }
+  .result-bar-header {
+    display: flex; justify-content: space-between;
+    font-size: .88rem; margin-bottom: 7px;
+  }
+  .result-bar-label { flex: 1; }
+  .result-bar-count {
+    font-family: var(--mono); font-size: .78rem;
+    color: var(--muted);
+  }
+  .result-bar-pct {
+    font-family: var(--mono); font-size: .78rem;
+    color: var(--gold); margin-left: 8px;
+  }
+  .result-bar-track {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 8px; overflow: hidden;
+  }
+  .result-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    border-radius: 8px;
+    transition: width .6s cubic-bezier(.4,0,.2,1);
+  }
+  .result-bar-fill.winner { background: linear-gradient(90deg, var(--green), #5ef5b5); }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--green); border-radius: 50%;
+    animation: pulse 1.6s ease-in-out infinite;
+    display: inline-block;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .total-counter {
+    font-family: var(--mono);
+    font-size: .75rem;
+    color: var(--muted);
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .total-num {
+    font-size: 1.1rem;
+    color: var(--gold);
+    font-weight: 600;
+    font-family: var(--display);
+  }
+
+  .hidden-results {
+    text-align: center; padding: 48px 24px;
+    font-family: var(--mono); font-size: .82rem; color: var(--muted);
+  }
+  .hidden-results .lock { font-size: 2rem; margin-bottom: 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-sm">
+  <div class="poll-hero">
+    <a class="back-link" href="{{ url_for('index') }}">← All Polls</a>
+
+    <div class="poll-header">
+      <div class="poll-title-h">{{ poll.title }}</div>
+      <span class="badge badge-{{ poll.status_label }}">{{ poll.status_label }}</span>
+    </div>
+
+    {% if poll.description %}
+      <p class="poll-desc-full">{{ poll.description }}</p>
+    {% endif %}
+
+    <div class="poll-timing">
+      {% if poll.opens_at %}
+        <span class="timing-open">Opens {{ poll.opens_at.strftime('%b %d, %Y %H:%M') }}</span>
+      {% endif %}
+      {% if poll.closes_at %}
+        <span class="timing-close">Closes {{ poll.closes_at.strftime('%b %d, %Y %H:%M') }}</span>
+      {% endif %}
+      <span class="timing-votes" id="totalTop">{{ poll.total_votes }} vote{{ 's' if poll.total_votes != 1 }}</span>
+    </div>
+  </div>
+
+  <div class="two-col">
+
+    <!-- Left: Voting -->
+    <div class="vote-section">
+      <h2>🗳 Cast Your Vote</h2>
+
+      {% if user_vote %}
+        <div class="already-voted-banner">
+          ✓ You voted for <span class="your-vote">{{ user_vote.option.text }}</span>
+        </div>
+      {% elif not poll.is_open %}
+        <div class="poll-closed-banner">
+          {% if poll.status_label == 'scheduled' %}
+            ⏳ This poll has not opened yet.
+          {% else %}
+            🔒 This poll is no longer accepting votes.
+          {% endif %}
+        </div>
+      {% else %}
+        <form method="POST" action="{{ url_for('cast_vote', poll_id=poll.id) }}" id="voteForm">
+          <div class="option-list" id="optionList">
+            {% for option in poll.options %}
+              <label class="option-label">
+                <input type="radio" name="option_id" value="{{ option.id }}" required />
+                <span class="option-dot"></span>
+                <span class="option-text">{{ option.text }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn btn-gold"
+                  style="width:100%;margin-top:20px;justify-content:center;"
+                  id="voteBtn">
+            Submit Vote
+          </button>
+        </form>
+      {% endif %}
+    </div>
+
+    <!-- Right: Results -->
+    <div class="results-section">
+      <h2>
+        📊 Live Results
+        {% if poll.is_open %}
+          <span class="live-dot" title="Updating live"></span>
+        {% endif %}
+      </h2>
+
+      {% if show_results %}
+        {% set max_v = poll.options|map(attribute='vote_count')|max if poll.options else 0 %}
+        <div id="resultBars">
+          {% for opt in poll.options %}
+            {% set pct = ((opt.vote_count / (poll.total_votes or 1)) * 100)|round(1) %}
+            <div class="result-bar-item" data-opt-id="{{ opt.id }}">
+              <div class="result-bar-header">
+                <span class="result-bar-label">{{ opt.text }}</span>
+                <span>
+                  <span class="result-bar-count" data-count="{{ opt.vote_count }}">{{ opt.vote_count }}</span>
+                  <span class="result-bar-pct" data-pct="{{ pct }}">{{ pct }}%</span>
+                </span>
+              </div>
+              <div class="result-bar-track">
+                <div class="result-bar-fill{% if opt.vote_count == max_v and max_v > 0 %} winner{% endif %}"
+                     data-fill
+                     style="width:{{ pct }}%"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="total-counter">
+          <span class="total-num" id="totalVotes">{{ poll.total_votes }}</span>
+          <span>total votes cast</span>
+        </div>
+
+      {% else %}
+        <div class="hidden-results">
+          <div class="lock">🔒</div>
+          <div>Results are hidden until the admin makes them public, or until you cast your vote.</div>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+{% if poll.is_open and show_results %}
+<script>
+(function() {
+  const pollId = {{ poll.id }};
+  const src = new EventSource(`/stream/${pollId}`);
+
+  src.addEventListener('message', function(e) {
+    const data = JSON.parse(e.data);
+    if (!data.options) return;
+
+    const maxCount = Math.max(...data.options.map(o => o.count));
+    const total    = data.total;
+
+    // Update total counters
+    document.querySelectorAll('#totalVotes, #totalTop').forEach(el => {
+      el.textContent = total + (el.id === 'totalTop'
+        ? ` vote${total !== 1 ? 's' : ''}` : '');
+    });
+
+    data.options.forEach(opt => {
+      const row = document.querySelector(`[data-opt-id="${opt.id}"]`);
+      if (!row) return;
+      const pct = total > 0 ? ((opt.count / total) * 100).toFixed(1) : 0;
+      row.querySelector('[data-count]').textContent = opt.count;
+      row.querySelector('[data-pct]').textContent   = pct + '%';
+      const fill = row.querySelector('[data-fill]');
+      fill.style.width = pct + '%';
+      fill.className   = 'result-bar-fill' + (opt.count === maxCount && maxCount > 0 ? ' winner' : '');
+    });
+  });
+
+  // Prevent form double-submit
+  const form = document.getElementById('voteForm');
+  if (form) {
+    form.addEventListener('submit', function() {
+      const btn = document.getElementById('voteBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting…';
+    });
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

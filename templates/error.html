@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} — VoteSecure{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:center;min-height:60vh;text-align:center;padding:40px;">
+  <div>
+    <div style="font-family:var(--display);font-size:6rem;font-weight:800;color:var(--gold);line-height:1;">{{ code }}</div>
+    <div style="font-family:var(--display);font-size:1.4rem;font-weight:600;margin:12px 0 8px;">
+      {% if code == 404 %}Page Not Found{% elif code == 403 %}Access Denied{% else %}Error{% endif %}
+    </div>
+    <p style="color:var(--muted);max-width:360px;margin:0 auto 28px;line-height:1.6;">{{ message }}</p>
+    <a class="btn btn-gold" href="{{ url_for('index') }}">← Back to Home</a>
+  </div>
+</div>
+{% endblock %}

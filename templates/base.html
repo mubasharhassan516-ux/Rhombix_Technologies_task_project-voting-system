@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{% block title %}VoteSecure{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,600;0,800;1,300&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:       #08090d;
+      --surface:  #0f1117;
+      --surface2: #161820;
+      --border:   rgba(255,255,255,.07);
+      --border2:  rgba(255,255,255,.13);
+      --gold:     #c8963e;
+      --gold2:    #e8b96a;
+      --green:    #2ecc8a;
+      --red:      #e84c4c;
+      --blue:     #4c9ee8;
+      --text:     #e8e6df;
+      --muted:    #7a7872;
+      --display:  'Fraunces', serif;
+      --mono:     'IBM Plex Mono', monospace;
+      --sans:     'IBM Plex Sans', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    /* Subtle grid background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(200,150,62,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,150,62,.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(8,9,13,.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex; align-items: center; gap: 24px;
+      height: 60px;
+    }
+    .nav-brand {
+      font-family: var(--display);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--gold);
+      text-decoration: none;
+      letter-spacing: -.02em;
+      margin-right: auto;
+    }
+    .nav-brand span { color: var(--text); font-weight: 300; }
+    .nav-link {
+      font-family: var(--mono);
+      font-size: .72rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      transition: color .2s, background .2s;
+    }
+    .nav-link:hover { color: var(--text); background: var(--surface); }
+    .nav-link.active { color: var(--gold); }
+    .nav-badge {
+      font-family: var(--mono);
+      font-size: .65rem;
+      background: var(--gold);
+      color: var(--bg);
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-weight: 500;
+    }
+
+    /* ── Main ── */
+    main { flex: 1; position: relative; z-index: 1; }
+
+    /* ── Flash messages ── */
+    .flashes {
+      position: fixed; top: 68px; right: 20px;
+      z-index: 999; display: flex; flex-direction: column; gap: 8px;
+      max-width: 360px;
+    }
+    .flash {
+      padding: 12px 18px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: .8rem;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+      animation: slideIn .3s ease;
+    }
+    @keyframes slideIn { from{opacity:0;transform:translateX(16px)} to{opacity:1;transform:none} }
+    .flash.success { background: #0f2a1e; border: 1px solid var(--green); color: var(--green); }
+    .flash.error   { background: #2a0f0f; border: 1px solid var(--red);   color: var(--red); }
+    .flash.info    { background: #0f1a2a; border: 1px solid var(--blue);  color: var(--blue); }
+
+    /* ── Containers ── */
+    .container   { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+    .container-sm{ max-width: 680px;  margin: 0 auto; padding: 0 24px; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 32px;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px;
+      border: none; border-radius: 5px; cursor: pointer;
+      font-family: var(--mono); font-size: .78rem;
+      font-weight: 500; letter-spacing: .04em; text-decoration: none;
+      transition: all .2s;
+    }
+    .btn-gold  { background: var(--gold);    color: var(--bg); }
+    .btn-gold:hover  { background: var(--gold2); }
+    .btn-ghost { background: transparent; border: 1px solid var(--border2); color: var(--text); }
+    .btn-ghost:hover { background: var(--surface2); border-color: var(--gold); color: var(--gold); }
+    .btn-red   { background: transparent; border: 1px solid var(--red); color: var(--red); }
+    .btn-red:hover   { background: rgba(232,76,76,.1); }
+    .btn-green { background: transparent; border: 1px solid var(--green); color: var(--green); }
+    .btn-green:hover { background: rgba(46,204,138,.1); }
+    .btn:disabled    { opacity: .4; cursor: not-allowed; }
+
+    /* ── Status badges ── */
+    .badge {
+      font-family: var(--mono);
+      font-size: .65rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+    .badge-live      { background: rgba(46,204,138,.15); color: var(--green); border: 1px solid rgba(46,204,138,.3); }
+    .badge-scheduled { background: rgba(76,158,232,.15); color: var(--blue);  border: 1px solid rgba(76,158,232,.3); }
+    .badge-ended     { background: rgba(122,120,114,.15); color: var(--muted); border: 1px solid rgba(122,120,114,.3); }
+    .badge-closed    { background: rgba(232,76,76,.15); color: var(--red); border: 1px solid rgba(232,76,76,.3); }
+
+    /* ── Form elements ── */
+    .form-group { display: flex; flex-direction: column; gap: 7px; margin-bottom: 18px; }
+    .form-label {
+      font-family: var(--mono); font-size: .72rem;
+      letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+    }
+    .form-input, .form-textarea, .form-select {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 5px;
+      padding: 11px 14px;
+      font-family: var(--sans); font-size: .92rem; color: var(--text);
+      outline: none; transition: border-color .2s, box-shadow .2s;
+      width: 100%;
+    }
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(200,150,62,.1);
+    }
+    .form-textarea { min-height: 90px; resize: vertical; }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 32px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: .68rem;
+      color: var(--muted);
+      position: relative; z-index: 1;
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="{{ url_for('index') }}">Vote<span>Secure</span></a>
+  {% if current_user.is_authenticated %}
+    <a class="nav-link" href="{{ url_for('index') }}">Polls</a>
+    {% if current_user.is_admin %}
+      <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Admin</a>
+      <a class="nav-link" href="{{ url_for('create_poll') }}">+ Create</a>
+    {% endif %}
+    <span class="nav-badge">{{ current_user.username }}</span>
+    <a class="nav-link" href="{{ url_for('logout') }}">Sign out</a>
+  {% else %}
+    <a class="nav-link" href="{{ url_for('login') }}">Sign in</a>
+    <a class="btn btn-gold" href="{{ url_for('register') }}" style="padding:6px 14px;font-size:.72rem;">Register</a>
+  {% endif %}
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flashes" id="flashContainer">
+      {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">
+          {% if cat == 'success' %}✓{% elif cat == 'error' %}✕{% else %}ℹ{% endif %}
+          {{ msg }}
+        </div>
+      {% endfor %}
+    </div>
+    <script>
+      setTimeout(() => {
+        const fc = document.getElementById('flashContainer');
+        if (fc) fc.style.transition = 'opacity .5s', fc.style.opacity = '0',
+          setTimeout(() => fc.remove(), 500);
+      }, 4000);
+    </script>
+  {% endif %}
+{% endwith %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer>VoteSecure — Secure, Transparent, Democratic &nbsp;·&nbsp; Built with Flask &amp; SQLAlchemy</footer>
+</body>
+</html>

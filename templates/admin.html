@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — VoteSecure{% endblock %}
+
+{% block extra_css %}
+<style>
+  .admin-layout { display: grid; grid-template-columns: 220px 1fr; gap: 0; min-height: calc(100vh - 60px); }
+  .admin-sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 32px 0;
+    position: sticky; top: 60px; height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .sidebar-section {
+    padding: 0 16px;
+    margin-bottom: 32px;
+  }
+  .sidebar-label {
+    font-family: var(--mono); font-size: .65rem;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding: 0 8px;
+    margin-bottom: 8px;
+  }
+  .sidebar-link {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    text-decoration: none; color: var(--text);
+    font-size: .88rem;
+    transition: background .15s, color .15s;
+    cursor: pointer;
+  }
+  .sidebar-link:hover, .sidebar-link.active {
+    background: rgba(200,150,62,.1); color: var(--gold);
+  }
+
+  .admin-content { padding: 36px 40px; overflow-y: auto; }
+  .admin-content h1 {
+    font-family: var(--display);
+    font-size: 1.9rem; font-weight: 800;
+    letter-spacing: -.03em; margin-bottom: 32px;
+  }
+
+  /* Stat cards */
+  .stat-cards {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 16px; margin-bottom: 40px;
+  }
+  @media(max-width:900px){ .stat-cards{ grid-template-columns: repeat(2, 1fr); } }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 22px;
+  }
+  .stat-card-num {
+    font-family: var(--display);
+    font-size: 2rem; font-weight: 800; color: var(--gold);
+  }
+  .stat-card-lbl {
+    font-family: var(--mono); font-size: .68rem;
+    text-transform: uppercase; letter-spacing: .07em;
+    color: var(--muted); margin-top: 4px;
+  }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex; gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .tab-btn {
+    font-family: var(--mono); font-size: .78rem;
+    letter-spacing: .05em; text-transform: uppercase;
+    padding: 10px 18px;
+    background: transparent; border: none; color: var(--muted);
+    cursor: pointer; border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color .2s, border-color .2s;
+  }
+  .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Table */
+  .data-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .data-table th {
+    font-family: var(--mono); font-size: .68rem;
+    letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .data-table tr:hover td { background: rgba(255,255,255,.02); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden; overflow-x: auto;
+  }
+
+  .toggle-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sw {
+    width: 38px; height: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    cursor: pointer;
+    position: relative;
+    transition: background .2s;
+  }
+  .sw.on { background: rgba(46,204,138,.3); border-color: var(--green); }
+  .sw::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: transform .2s, background .2s;
+  }
+  .sw.on::after { transform: translateX(18px); background: var(--green); }
+
+  .action-btns { display: flex; gap: 8px; }
+
+  /* Log */
+  .log-entry {
+    display: flex; gap: 16px; align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: .83rem;
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .log-time {
+    font-family: var(--mono); font-size: .68rem;
+    color: var(--muted); white-space: nowrap; min-width: 130px;
+  }
+  .log-user { color: var(--gold); font-weight: 500; min-width: 80px; }
+  .log-action { color: var(--text); }
+  .log-detail { color: var(--muted); font-family: var(--mono); font-size: .72rem; }
+
+  .btn-small {
+    padding: 4px 8px;
+    font-size: .7rem;
+    border-radius: 4px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Overview</div>
+      <div class="sidebar-link active" onclick="showTab('polls')">📊 Polls</div>
+      <div class="sidebar-link" onclick="showTab('users')">👥 Users</div>
+      <div class="sidebar-link" onclick="showTab('logs')">📋 Audit Log</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Actions</div>
+      <a class="sidebar-link" href="{{ url_for('create_poll') }}">+ Create Poll</a>
+      <a class="sidebar-link" href="{{ url_for('index') }}">← Back to Site</a>
+    </div>
+  </aside>
+
+  <div class="admin-content">
+    <h1>Admin Dashboard</h1>
+
+    <!-- Stats -->
+    {% set total_votes = namespace(n=0) %}
+    {% for p in polls %}{% set total_votes.n = total_votes.n + p.total_votes %}{% endfor %}
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="stat-card-num">{{ polls|length }}</div>
+        <div class="stat-card-lbl">Total Polls</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-num">{{ polls|selectattr('is_open')|list|length }}</div>
+        <div class="stat-card-lbl">Live Polls</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-num">{{ users|length }}</div>
+        <div class="stat-card-lbl">Registered Users</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-num">{{ total_votes.n }}</div>
+        <div class="stat-card-lbl">Total Votes</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-polls" onclick="showTab('polls')">Polls</button>
+      <button class="tab-btn" id="tab-users" onclick="showTab('users')">Users</button>
+      <button class="tab-btn" id="tab-logs" onclick="showTab('logs')">Audit Log</button>
+    </div>
+
+    <!-- Polls tab -->
+    <div class="tab-panel active" id="panel-polls">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Poll</th>
+              <th>Status</th>
+              <th>Votes</th>
+              <th>Results Public</th>
+              <th>Active</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for poll in polls %}
+            <tr>
+              <td>
+                <a href="{{ url_for('poll_detail', poll_id=poll.id) }}"
+                   style="color:var(--text);text-decoration:none;font-weight:500;">
+                  {{ poll.title }}
+                </a>
+                <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-top:3px;">
+                  {{ poll.options|length }} options · {{ poll.created_at.strftime('%b %d, %Y') }}
+                </div>
+              </td>
+              <td><span class="badge badge-{{ poll.status_label }}">{{ poll.status_label }}</span></td>
+              <td style="font-family:var(--mono);">{{ poll.total_votes }}</td>
+              <td>
+                <div class="toggle-switch">
+                  <div class="sw {{ 'on' if poll.results_public }}"
+                       id="sw-results-{{ poll.id }}"
+                       onclick="toggleResults({{ poll.id }})"></div>
+                  <span style="font-family:var(--mono);font-size:.72rem;color:var(--muted);"
+                        id="lbl-results-{{ poll.id }}">
+                    {{ 'On' if poll.results_public else 'Off' }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="toggle-switch">
+                  <div class="sw {{ 'on' if poll.is_active }}"
+                       id="sw-active-{{ poll.id }}"
+                       onclick="toggleActive({{ poll.id }})"></div>
+                  <span style="font-family:var(--mono);font-size:.72rem;color:var(--muted);"
+                        id="lbl-active-{{ poll.id }}">
+                    {{ 'On' if poll.is_active else 'Off' }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="action-btns">
+                  <a class="btn btn-ghost btn-small" href="{{ url_for('poll_detail', poll_id=poll.id) }}">View</a>
+                  <form method="POST" action="{{ url_for('delete_poll', poll_id=poll.id) }}"
+                        onsubmit="return confirm('Delete this poll and all its votes?')">
+                    <button type="submit" class="btn btn-red btn-small">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Users tab -->
+    <div class="tab-panel" id="panel-users">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Votes Cast</th>
+              <th>Joined</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+            <tr>
+              <td style="font-weight:500;">{{ user.username }}</td>
+              <td style="color:var(--muted);font-size:.85rem;">{{ user.email }}</td>
+              <td>
+                <span class="badge {{ 'badge-live' if user.is_admin else 'badge-ended' }}">
+                  {{ 'Admin' if user.is_admin else 'Voter' }}
+                </span>
+              </td>
+              <td style="font-family:var(--mono);">{{ user.votes|length }}</td>
+              <td style="font-family:var(--mono);font-size:.78rem;color:var(--muted);">
+                {{ user.created_at.strftime('%b %d, %Y') }}
+              </td>
+              <td>
+                {% if user.id != current_user.id %}
+                <form method="POST" action="{{ url_for('toggle_admin', user_id=user.id) }}">
+                  <button type="submit" class="btn btn-ghost btn-small">
+                    {{ 'Remove Admin' if user.is_admin else 'Make Admin' }}
+                  </button>
+                </form>
+                {% else %}
+                <span class="badge badge-live">Current User</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Logs tab -->
+    <div class="tab-panel" id="panel-logs">
+      <div class="table-wrap" style="padding:8px 20px;">
+        {% for log in logs %}
+          <div class="log-entry">
+            <span class="log-time">{{ log.created_at.strftime('%b %d %H:%M:%S') }}</span>
+            <span class="log-user">{{ log.username or '—' }}</span>
+            <span class="log-action">{{ log.action }}</span>
+            <span class="log-detail">{{ log.detail }}</span>
+          </div>
+        {% endfor %}
+        {% if not logs %}
+          <div style="padding:24px;font-family:var(--mono);font-size:.8rem;color:var(--muted);">
+            No activity logged yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+async function toggleResults(pollId) {
+  const res = await fetch(`/admin/poll/${pollId}/toggle_results`, {method:'POST'});
+  const data = await res.json();
+  const sw = document.getElementById(`sw-results-${pollId}`);
+  const lbl = document.getElementById(`lbl-results-${pollId}`);
+  sw.classList.toggle('on', data.results_public);
+  lbl.textContent = data.results_public ? 'On' : 'Off';
+}
+
+async function toggleActive(pollId) {
+  const res = await fetch(`/admin/poll/${pollId}/toggle_active`, {method:'POST'});
+  const data = await res.json();
+  const sw = document.getElementById(`sw-active-${pollId}`);
+  const lbl = document.getElementById(`lbl-active-${pollId}`);
+  sw.classList.toggle('on', data.is_active);
+  lbl.textContent = data.is_active ? 'On' : 'Off';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Create Poll — VoteSecure{% endblock %}
+
+{% block extra_css %}
+<style>
+  .create-wrap { max-width: 680px; margin: 60px auto 80px; padding: 0 24px; }
+  .create-wrap h1 {
+    font-family: var(--display);
+    font-size: 2rem; font-weight: 800;
+    letter-spacing: -.03em; margin-bottom: 8px;
+  }
+  .create-wrap .sub { color: var(--muted); font-size: .9rem; margin-bottom: 36px; }
+
+  .options-builder { display: flex; flex-direction: column; gap: 10px; }
+  .option-row {
+    display: flex; gap: 10px; align-items: center;
+  }
+  .option-row input { flex: 1; }
+  .btn-remove-opt {
+    background: transparent; border: 1px solid var(--border2);
+    color: var(--muted); border-radius: 4px;
+    width: 36px; height: 36px; cursor: pointer;
+    font-size: 1rem; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s;
+  }
+  .btn-remove-opt:hover { border-color: var(--red); color: var(--red); }
+
+  .btn-add-opt {
+    display: flex; align-items: center; gap: 8px;
+    background: transparent;
+    border: 1px dashed var(--border2);
+    color: var(--muted);
+    padding: 10px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: var(--mono); font-size: .78rem;
+    transition: all .2s;
+    width: 100%;
+    justify-content: center;
+  }
+  .btn-add-opt:hover { border-color: var(--gold); color: var(--gold); }
+
+  .section-divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+
+  .checkbox-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .checkbox-row input[type="checkbox"] {
+    width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer;
+  }
+  .checkbox-label { font-size: .9rem; }
+  .checkbox-sub {
+    font-family: var(--mono); font-size: .72rem; color: var(--muted); margin-top: 2px;
+  }
+
+  .two-col-date { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:540px){ .two-col-date{ grid-template-columns: 1fr; } }
+
+  input[type="datetime-local"] {
+    color-scheme: dark;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="create-wrap">
+  <a href="{{ url_for('admin_dashboard') }}"
+     style="display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.72rem;color:var(--muted);text-decoration:none;margin-bottom:28px;">
+    ← Admin Dashboard
+  </a>
+
+  <h1>Create a Poll</h1>
+  <p class="sub">Set up a new vote, add options, and configure timing and visibility.</p>
+
+  <form method="POST" id="pollForm">
+
+    <div class="form-group">
+      <label class="form-label">Poll Question / Title *</label>
+      <input class="form-input" type="text" name="title"
+             placeholder="e.g. Which feature should we build next?"
+             required maxlength="200" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Description <span style="font-weight:300;">(optional)</span></label>
+      <textarea class="form-textarea" name="description"
+                placeholder="Add context or instructions for voters…"></textarea>
+    </div>
+
+    <hr class="section-divider"/>
+
+    <div class="form-group">
+      <label class="form-label">Answer Options * <span style="font-weight:300;">(min 2)</span></label>
+      <div class="options-builder" id="optionsBuilder">
+        <div class="option-row">
+          <input class="form-input" type="text" name="options"
+                 placeholder="Option A" required />
+          <button type="button" class="btn-remove-opt" onclick="removeOption(this)">✕</button>
+        </div>
+        <div class="option-row">
+          <input class="form-input" type="text" name="options"
+                 placeholder="Option B" required />
+          <button type="button" class="btn-remove-opt" onclick="removeOption(this)">✕</button>
+        </div>
+      </div>
+      <button type="button" class="btn-add-opt" onclick="addOption()" style="margin-top:10px;">
+        + Add Option
+      </button>
+    </div>
+
+    <hr class="section-divider"/>
+
+    <div class="form-group">
+      <label class="form-label">Vote Timing <span style="font-weight:300;">(optional)</span></label>
+      <div class="two-col-date">
+        <div>
+          <label class="form-label" style="margin-bottom:6px;display:block;">Opens at</label>
+          <input class="form-input" type="datetime-local" name="opens_at" />
+        </div>
+        <div>
+          <label class="form-label" style="margin-bottom:6px;display:block;">Closes at</label>
+          <input class="form-input" type="datetime-local" name="closes_at" />
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-top:6px;">
+        Leave empty for a poll that is open indefinitely.
+      </div>
+    </div>
+
+    <hr class="section-divider"/>
+
+    <div class="form-group">
+      <label class="form-label">Result Visibility</label>
+      <label class="checkbox-row">
+        <input type="checkbox" name="results_public" />
+        <div>
+          <div class="checkbox-label">Show results publicly</div>
+          <div class="checkbox-sub">Voters can see results even before they vote</div>
+        </div>
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-gold"
+            style="width:100%;justify-content:center;padding:14px;font-size:.9rem;margin-top:12px;">
+      Launch Poll →
+    </button>
+  </form>
+</div>
+
+<script>
+let optionCount = 2;
+
+function addOption() {
+  optionCount++;
+  const builder = document.getElementById('optionsBuilder');
+  const row = document.createElement('div');
+  row.className = 'option-row';
+  row.innerHTML = `
+    <input class="form-input" type="text" name="options"
+           placeholder="Option ${String.fromCharCode(64 + optionCount)}" />
+    <button type="button" class="btn-remove-opt" onclick="removeOption(this)">✕</button>
+  `;
+  builder.appendChild(row);
+  row.querySelector('input').focus();
+}
+
+function removeOption(btn) {
+  const rows = document.querySelectorAll('#optionsBuilder .option-row');
+  if (rows.length <= 2) { alert('At least 2 options are required.'); return; }
+  btn.closest('.option-row').remove();
+}
+
+document.getElementById('pollForm').addEventListener('submit', function() {
+  const btn = this.querySelector('[type="submit"]');
+  btn.disabled = true;
+  btn.textContent = 'Creating…';
+});
+</script>
+{% endblock %}
